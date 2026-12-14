@@ -1,0 +1,176 @@
+
+% Operator ucinania (!)
+
+% 1. Klasyfikacja liczby z kontrolą determinizmu
+
+klasyfikuj(Liczba, ujemna) :-
+    Liczba < 0, !.
+klasyfikuj(0, zero) :- !.
+klasyfikuj(Liczba, dodatnia) :-
+    Liczba > 0.
+
+
+% 2. Usuwanie pierwszego wystąpienia elementu
+
+usun_pierwsze(Elem, [Elem|Ogon], Ogon) :- !.
+usun_pierwsze(Elem, [Glowa|Ogon], [Glowa|Wynik]) :-
+    usun_pierwsze(Elem, Ogon, Wynik).
+
+
+% Drzewa syntaktyczne (wyrażenia arytmetyczne)
+
+% 1. Liczba operatorów i liści
+
+statystyki_drzewa(stala(_), 0, 1).
+statystyki_drzewa(zmienna(_), 0, 1).
+
+statystyki_drzewa(plus(L, P), O, Li) :-
+    statystyki_drzewa(L, O1, Li1),
+    statystyki_drzewa(P, O2, Li2),
+    O is O1 + O2 + 1,
+    Li is Li1 + Li2.
+
+statystyki_drzewa(minus(L, P), O, Li) :-
+    statystyki_drzewa(L, O1, Li1),
+    statystyki_drzewa(P, O2, Li2),
+    O is O1 + O2 + 1,
+    Li is Li1 + Li2.
+
+statystyki_drzewa(razy(L, P), O, Li) :-
+    statystyki_drzewa(L, O1, Li1),
+    statystyki_drzewa(P, O2, Li2),
+    O is O1 + O2 + 1,
+    Li is Li1 + Li2.
+
+statystyki_drzewa(dziel(L, P), O, Li) :-
+    statystyki_drzewa(L, O1, Li1),
+    statystyki_drzewa(P, O2, Li2),
+    O is O1 + O2 + 1,
+    Li is Li1 + Li2.
+
+
+% 2. Obliczanie wartości wyrażenia w środowisku
+
+wartosc(stala(N), _, N).
+
+wartosc(zmienna(X), Srodowisko, Wynik) :-
+    member(wartosc(X, Wynik), Srodowisko).
+
+wartosc(plus(L, P), S, W) :-
+    wartosc(L, S, A),
+    wartosc(P, S, B),
+    W is A + B.
+
+wartosc(minus(L, P), S, W) :-
+    wartosc(L, S, A),
+    wartosc(P, S, B),
+    W is A - B.
+
+wartosc(razy(L, P), S, W) :-
+    wartosc(L, S, A),
+    wartosc(P, S, B),
+    W is A * B.
+
+wartosc(dziel(L, P), S, W) :-
+    wartosc(L, S, A),
+    wartosc(P, S, B),
+    B =\= 0,
+    W is A / B.
+
+
+% 3. Zbieranie unikalnych zmiennych
+
+zmienne_w_drzewie(Drzewo, Zmienne) :-
+    zmienne_pom(Drzewo, [], Zmienne).
+
+zmienne_pom(stala(_), Acc, Acc).
+
+zmienne_pom(zmienna(X), Acc, Wynik) :-
+    ( memberchk(X, Acc) ->
+        Wynik = Acc
+    ;
+        append(Acc, [X], Wynik)
+    ).
+
+zmienne_pom(plus(L, P), Acc, Wynik) :-
+    zmienne_pom(L, Acc, A),
+    zmienne_pom(P, A, Wynik).
+
+zmienne_pom(minus(L, P), Acc, Wynik) :-
+    zmienne_pom(L, Acc, A),
+    zmienne_pom(P, A, Wynik).
+
+zmienne_pom(razy(L, P), Acc, Wynik) :-
+    zmienne_pom(L, Acc, A),
+    zmienne_pom(P, A, Wynik).
+
+zmienne_pom(dziel(L, P), Acc, Wynik) :-
+    zmienne_pom(L, Acc, A),
+    zmienne_pom(P, A, Wynik).
+
+
+% Grafy
+
+% 1. Stopień wyjściowy i wejściowy w grafie skierowanym
+
+stopien_wyjsciowy(W, N) :-
+    findall(V, krawedz(W, V), Lista),
+    sort(Lista, Unikalne),
+    length(Unikalne, N).
+
+stopien_wejsciowy(W, N) :-
+    findall(V, krawedz(V, W), Lista),
+    sort(Lista, Unikalne),
+    length(Unikalne, N).
+
+
+% 2. Ścieżka z zakazanym wierzchołkiem
+
+sciezka_bez_zakazanych(Start, Cel, Zakazany, Trasa) :-
+    Start \= Zakazany,
+    sciezka_zak(Start, Cel, Zakazany, [Start], Trasa).
+
+sciezka_zak(Cel, Cel, _, Odwiedzone, Trasa) :-
+    reverse(Odwiedzone, Trasa).
+
+sciezka_zak(A, Cel, Zakazany, Odwiedzone, Trasa) :-
+    krawedz(A, B),
+    B \= Zakazany,
+    \+ memberchk(B, Odwiedzone),
+    sciezka_zak(B, Cel, Zakazany, [B|Odwiedzone], Trasa).
+
+
+% 3. Ścieżka przechodząca przez wskazany wierzchołek
+
+sciezka_przez(Start, Cel, Posredni, Trasa) :-
+    sciezka_pom(Start, Cel, [Start], Trasa),
+    memberchk(Posredni, Trasa).
+
+sciezka_pom(Cel, Cel, Odwiedzone, Trasa) :-
+    reverse(Odwiedzone, Trasa).
+
+sciezka_pom(A, Cel, Odwiedzone, Trasa) :-
+    krawedz(A, B),
+    \+ memberchk(B, Odwiedzone),
+    sciezka_pom(B, Cel, [B|Odwiedzone], Trasa).
+
+
+% 4. Najtańsza ścieżka z kosztem krawędzi
+
+najtansza_sciezka(A, B, Koszt, Trasa) :-
+    findall(K-T,
+        sciezka_kosztowa(A, B, [A], 0, K, T),
+        Sciezki),
+    Sciezki \= [],
+    keysort(Sciezki, [Koszt-Trasa|_]).
+
+sciezka_kosztowa(Cel, Cel, Odwiedzone, Koszt, Koszt, Trasa) :-
+    reverse(Odwiedzone, Trasa).
+
+sciezka_kosztowa(A, Cel, Odwiedzone, Koszt0, Koszt, Trasa) :-
+    krawedz(A, B, Waga),
+    number(Waga),
+    Waga >= 0,
+    \+ memberchk(B, Odwiedzone),
+    Koszt1 is Koszt0 + Waga,
+    sciezka_kosztowa(B, Cel, [B|Odwiedzone], Koszt1, Koszt, Trasa).
