@@ -1,0 +1,134 @@
+
+% Operator ucinania (!)
+
+% 3. Przepisanie reguły z ! na wersję bez !
+
+usun_pierwsze_bez_cut(Elem, [Elem|Ogon], Ogon).
+
+usun_pierwsze_bez_cut(Elem, [Glowa|Ogon], [Glowa|Wynik]) :-
+    usun_pierwsze_bez_cut(Elem, Ogon).
+
+
+% Drzewa syntaktyczne (wyrażenia arytmetyczne)
+
+% 4. Dynamiczne uzupełnianie środowiska podczas obliczania drzewa
+
+oblicz_z_wczytywaniem(Drzewo, Srodowisko, Wynik) :-
+    oblicz_z_wczytywaniem(Drzewo, Srodowisko, Wynik, _).
+
+oblicz_z_wczytywaniem(stala(N), S, N, S).
+
+oblicz_z_wczytywaniem(zmienna(X), S, Wynik, NoweS) :-
+    ( member(wartosc(X, V), S) ->
+        Wynik = V,
+        NoweS = S
+    ;
+        write('Podaj wartosc zmiennej '),
+        write(X),
+        write(': '),
+        read(V),
+        number(V),
+        Wynik = V,
+        NoweS = [wartosc(X, V)|S]
+    ).
+
+oblicz_z_wczytywaniem(plus(L, P), S, W, S3) :-
+    oblicz_z_wczytywaniem(L, S, A, S2),
+    oblicz_z_wczytywaniem(P, S2, B, S3),
+    W is A + B.
+
+oblicz_z_wczytywaniem(minus(L, P), S, W, S3) :-
+    oblicz_z_wczytywaniem(L, S, A, S2),
+    oblicz_z_wczytywaniem(P, S2, B, S3),
+    W is A - B.
+
+oblicz_z_wczytywaniem(razy(L, P), S, W, S3) :-
+    oblicz_z_wczytywaniem(L, S, A, S2),
+    oblicz_z_wczytywaniem(P, S2, B, S3),
+    W is A * B.
+
+oblicz_z_wczytywaniem(dziel(L, P), S, W, S3) :-
+    oblicz_z_wczytywaniem(L, S, A, S2),
+    oblicz_z_wczytywaniem(P, S2, B, S3),
+    B =\= 0,
+    W is A / B.
+
+
+% 5. Głębokość i ścieżka do zmiennej
+
+sciezka_do_zmiennej(zmienna(Nazwa), Nazwa, []).
+
+sciezka_do_zmiennej(plus(L, _), Nazwa, [lewo|Sciezka]) :-
+    sciezka_do_zmiennej(L, Nazwa, Sciezka).
+
+sciezka_do_zmiennej(plus(_, P), Nazwa, [prawo|Sciezka]) :-
+    sciezka_do_zmiennej(P, Nazwa, Sciezka).
+
+sciezka_do_zmiennej(minus(L, _), Nazwa, [lewo|Sciezka]) :-
+    sciezka_do_zmiennej(L, Nazwa, Sciezka).
+
+sciezka_do_zmiennej(minus(_, P), Nazwa, [prawo|Sciezka]) :-
+    sciezka_do_zmiennej(P, Nazwa, Sciezka).
+
+sciezka_do_zmiennej(razy(L, _), Nazwa, [lewo|Sciezka]) :-
+    sciezka_do_zmiennej(L, Nazwa, Sciezka).
+
+sciezka_do_zmiennej(razy(_, P), Nazwa, [prawo|Sciezka]) :-
+    sciezka_do_zmiennej(P, Nazwa, Sciezka).
+
+sciezka_do_zmiennej(dziel(L, _), Nazwa, [lewo|Sciezka]) :-
+    sciezka_do_zmiennej(L, Nazwa, Sciezka).
+
+sciezka_do_zmiennej(dziel(_, P), Nazwa, [prawo|Sciezka]) :-
+    sciezka_do_zmiennej(P, Nazwa, Sciezka).
+
+
+% 6. Upraszczanie wyrażeń
+
+uprosc(stala(N), stala(N)).
+uprosc(zmienna(X), zmienna(X)).
+
+uprosc(plus(L, P), Wynik) :-
+    uprosc(L, A),
+    uprosc(P, B),
+    uprosc_plus(A, B, Wynik).
+
+uprosc(minus(L, P), Wynik) :-
+    uprosc(L, A),
+    uprosc(P, B),
+    uprosc_minus(A, B, Wynik).
+
+uprosc(razy(L, P), Wynik) :-
+    uprosc(L, A),
+    uprosc(P, B),
+    uprosc_razy(A, B, Wynik).
+
+uprosc(dziel(L, P), Wynik) :-
+    uprosc(L, A),
+    uprosc(P, B),
+    uprosc_dziel(A, B, Wynik).
+
+uprosc_plus(stala(A), stala(B), stala(W)) :-
+    W is A + B.
+uprosc_plus(stala(0), B, B).
+uprosc_plus(A, stala(0), A).
+uprosc_plus(A, B, plus(A, B)).
+
+uprosc_minus(stala(A), stala(B), stala(W)) :-
+    W is A - B.
+uprosc_minus(A, stala(0), A).
+uprosc_minus(A, B, minus(A, B)).
+
+uprosc_razy(stala(A), stala(B), stala(W)) :-
+    W is A * B.
+uprosc_razy(stala(0), _, stala(0)).
+uprosc_razy(_, stala(0), stala(0)).
+uprosc_razy(stala(1), B, B).
+uprosc_razy(A, stala(1), A).
+uprosc_razy(A, B, razy(A, B)).
+
+uprosc_dziel(stala(A), stala(B), stala(W)) :-
+    B =\= 0,
+    W is A / B.
+uprosc_dziel(A, stala(1), A).
+uprosc_dziel(A, B, dziel(A, B)).
